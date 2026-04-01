@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ผึ้งหลวงซิ่ง | ระบบจัดการขบวนรถขนส่ง</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Prompt:wght@200;400;600;700&family=Sarabun:wght@300;400;600;700&display=swap"
+        rel="stylesheet">
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- PDF & Excel Export -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Flatpickr (Thai Calendar) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" type="text/css" href="https://npmcdn.com/flatpickr/dist/themes/material_orange.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://npmcdn.com/flatpickr/dist/l10n/th.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="logo-area">
+                <div class="logo-icon">🐝</div>
+                <div class="logo-text">
+                    <span class="brand">ผึ้งหลวงซิ่ง</span>
+                    <span class="sub-brand">Fleet Management System</span>
+                </div>
+            </div>
+            <nav>
+                <button class="nav-item active" data-view="dashboard">
+                    <i data-lucide="layout-dashboard"></i> แดชบอร์ด
+                </button>
+                <button class="nav-item" data-view="entry">
+                    <i data-lucide="plus-circle"></i> บันทึกข้อมูล
+                </button>
+                <button class="nav-item" data-view="history">
+                    <i data-lucide="table-2"></i> ประวัติการวิ่งงาน
+                </button>
+                <button class="nav-item" data-view="reports">
+                    <i data-lucide="bar-chart-3"></i> รายงานรายสัปดาห์
+                </button>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="export-btn" id="exportPDF">
+                    <i data-lucide="file-text"></i> ส่งออก PDF
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="content">
+            <header>
+                <div class="header-left">
+                    <h1 id="viewTitle">ภาพรวมระบบจัดการขบวนรถ</h1>
+                    <p class="date-today" id="currentDate"></p>
+                </div>
+                <div class="header-right">
+                    <div class="user-profile">
+                        <span>Admin ผึ้งหลวง</span>
+                        <div class="avatar">PH</div>
+                    </div>
+                </div>
+            </header>
+
+            <div id="dashboardView" class="view">
+                <div class="stats-grid">
+                    <div class="stat-card gold">
+                        <div class="stat-info">
+                            <h3>บันทึกงานสัปดาห์นี้</h3>
+                            <div class="stat-value" id="weekTrips">0</div>
+                        </div>
+                        <i data-lucide="truck"></i>
+                    </div>
+                    <div class="stat-card blue">
+                        <div class="stat-info">
+                            <h3>พนักงานขับรถทั้งหมด</h3>
+                            <div class="stat-value" id="activeDrivers">0</div>
+                        </div>
+                        <i data-lucide="users"></i>
+                    </div>
+                    <div class="stat-card green">
+                        <div class="stat-info">
+                            <h3>จุดหมายปลายทาง</h3>
+                            <div class="stat-value" id="totalLocations">0</div>
+                        </div>
+                        <i data-lucide="map-pin"></i>
+                    </div>
+
+                </div>
+
+                <div class="recent-activity">
+                    <div class="card-header">
+                        <h2>รายการล่าสุด</h2>
+                        <button class="btn-clear" id="clearAll">ล้างข้อมูลทั้งหมด</button>
+                    </div>
+                    <div class="table-container">
+                        <table id="summaryTable">
+                            <thead>
+                                <tr>
+                                    <th>พนักงานขับรถ</th>
+                                    <th>จุดหมาย/ปั๊ม</th>
+                                    <th>วันที่ส่ง</th>
+                                    <th>จำนวนรอบ</th>
+                                    <th>สัปดาห์ที่</th>
+                                </tr>
+                            </thead>
+                            <tbody id="summaryBody">
+                                <!-- Data rows injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="entryView" class="view hidden">
+                <div class="form-container">
+                    <form id="deliveryForm">
+                        <div class="form-section">
+                            <h3 class="section-title"><i data-lucide="user"></i> 1. ข้อมูลพนักงานขับรถ</h3>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="driverName">ชื่อพนักงานขับรถ</label>
+                                    <input type="text" id="driverName" placeholder="เช่น นายสมชาย ใจมั่นคง" required
+                                        list="driverList">
+                                    <datalist id="driverList"></datalist>
+                                </div>
+                                <div class="form-group">
+                                    <label for="deliveryDate">วันที่บันทึกงาน (เลือกจากปฏิทิน)</label>
+                                    <input type="text" id="deliveryDate" placeholder="คลิกเพื่อเลือกวันที่..." readonly required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="form-section" style="margin-top: 2rem;">
+                            <h3 class="section-title"><i data-lucide="map-pin"></i> 2. รายละเอียดการวิ่งงาน</h3>
+                            <div class="form-grid">
+                                <div class="form-group">
+                                    <label for="destination">จุดหมาย/ชื่อปั๊มน้ำมัน</label>
+                                    <input type="text" id="destination" placeholder="เช่น ปั๊มบางจาก สาขาเขาหลัก"
+                                        required>
+                                </div>
+                                <div class="form-group">
+                                    <label for="tripsCount">จำนวนครั้ง (รอบ)</label>
+                                    <input type="number" id="tripsCount" value="1" min="1" required>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="submit-btn" id="saveBtn">
+                            <i data-lucide="save"></i> บันทึกและซิงค์ข้อมูล
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div id="historyView" class="view hidden">
+                <div class="recent-activity">
+                    <div class="card-header">
+                        <h2>ประวัติการวิ่งงานทั้งหมด</h2>
+                        <div class="filters" style="display: flex; gap: 10px;">
+                            <input type="text" id="searchDriver" placeholder="ค้นหาชื่อคนขับ..." class="filter-input">
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table id="historyTable">
+                            <thead>
+                                <tr>
+                                    <th>พนักงานขับรถ</th>
+                                    <th>จุดหมาย/ปั๊ม</th>
+                                    <th>วันที่ส่ง</th>
+                                    <th>จำนวนรอบ</th>
+                                    <th>สัปดาห์ที่</th>
+                                </tr>
+                            </thead>
+                            <tbody id="historyBody">
+                                <!-- Data rows injected here -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="reportsView" class="view hidden">
+                <div class="mobile-only-header" style="display: none; margin-bottom: 20px;">
+                    <button class="export-btn" style="width: 100%; justify-content: center;"
+                        onclick="document.getElementById('exportPDF').click()">
+                        <i data-lucide="file-text"></i> ส่งออก PDF (มือถือ)
+                    </button>
+                    <p
+                        style="text-align: center; font-size: 10px; color: #94A3B8; margin-top: 10px; font-style: italic;">
+                        🗄️ เชื่อมต่อ Google Sheets อัตโนมัติแล้ว
+                    </p>
+                </div>
+                <div class="reports-grid" id="weeklyReportsGrid">
+                    <!-- Weekly summary cards injected here -->
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="toast"></div>
+
+    <script src="app.js"></script>
+    <script>
+        lucide.createIcons();
+    </script>
+</body>
+
+</html>
